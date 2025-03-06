@@ -70,8 +70,12 @@ class ParserSuite(unittest.TestCase):
         
     def test_vardecl_1(self):
         input = """
-        var x boolean = true;
-        var y = false;
+        func main() {
+            var x boolean = true;
+            var y = false;
+            person.name := "John";
+            person.age := 30;
+        }
         """
         expected = "successful"
         self.assertTrue(TestParser.checkParser(input, expected, 208))
