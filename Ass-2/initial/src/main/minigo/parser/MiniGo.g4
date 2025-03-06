@@ -50,36 +50,41 @@ options{
 // ? ----------------------------------- PARSER RULE -----------------------------------
 program : decl+ EOF ;
 
-decl : vardecl | constdecl | structdecl | interfaceType | funcdecl | methoddecl;
+decl : vardecl | constdecl | structType | interfaceType | funcdecl | methoddecl;
 
-vardecl : 'var' (vardecl_nor|vardecl_array|vardecl_obj) (SEMI|NEWLINE) ;
+vardecl : (vardecl_nor | vardecl_init) SEMI? ;
 
-vardecl_nor: ID ((datatype ('=' expr)?) | ('=' expr));
-vardecl_array: ID ((arrayType ('=' arrayLiteral)?) | ('=' arrayLiteral));
-vardecl_obj: ID ((structType '=' structLiteral) | ('=' structLiteral));
+vardecl_nor: 'var' ID datatype ('=' expr)?;
+vardecl_init: 'var' ID '=' expr;
+// vardecl_array: ID ((arrayType ('=' arrayLiteral)?) | ('=' arrayLiteral));
+// vardecl_obj: ID ((ID ('=' structLiteral)?) | ('=' structLiteral));
 
-constdecl : 'const' ID datatype? '=' expr (SEMI|NEWLINE) ;
-// typedef : 'type' ID (structdecl | interfaceType);
+constdecl : 'const' ID datatype? '=' expr SEMI? ;
+// typedef : 'type' ID (structType | interfaceType);
 
-funcVar: ID ':' (INTLIT | FLOATLIT | STRINGLIT | BOOLLIT | NIL | arrayLiteral | arrayVar) ;
+funcVar: ID ':' expr  ;
 arrayVar: '{' expr (',' expr)* '}' ;
 
 structLiteral: ID '{' ( ((funcVar ',')* funcVar) | ) '}'  ;
-structdecl : 'type' ID 'struct' '{' ( ID datatype (SEMI|NEWLINE) )* '}' (SEMI|NEWLINE) ;
+structType : 'type' ID 'struct' '{' element* method* '}' SEMI? ;
+element: ID datatype SEMI?;
+method: methoddecl SEMI?;
 
-interfaceType : 'type' ID 'interface' '{' prototype* '}' (SEMI|NEWLINE) ;
-prototype: ID '(' paramlist? ')' datatype? (SEMI|NEWLINE);
+
+interfaceType : 'type' ID 'interface' '{' prototype* '}' SEMI? ;
+prototype: ID '(' paramlist? ')' datatype? SEMI?;
 
 funcname: ID;
-reciver: ID ID;
+reciver: ID;
+recType: ID;
 funcdecl: 'func' funcname '(' paramlist? ')' datatype? block;
-methoddecl: 'func' '(' reciver ')' funcname '(' paramlist? ')' datatype? block;
+methoddecl: 'func' '(' reciver recType ')' funcname '(' paramlist? ')' datatype? block;
 
 paramlist : paramdecl (',' paramdecl)* ;
 paramdecl : ids datatype ;
 ids: ID (',' ID)*;
 
-datatype : intType | floatType | boolType | stringType | voidType | arrayType | structType ;
+datatype : intType | floatType | boolType | stringType | voidType | arrayType | ID ;
 intType: 'int';
 floatType: 'float';
 boolType: 'boolean';
@@ -87,10 +92,14 @@ stringType: 'string';
 voidType: 'void';
 dimenstype: INTLIT|ID;
 arrayType: ('[' dimenstype ']')+ datatype;
-structType: ID;
 
 arrayAccess: ('[' INTLIT ']')+;
-arrayCell: ID arrayAccess;
+arrayCell: arrayCellArr arrayAccess;
+arrayCellArr: '(' expr ')'
+            | ID
+            | funcCall
+            | '(' fieldAccess ')'
+            | '(' methCall ')';
 arrayLiteral : ('[' dimenstype ']')+ datatype multidimarray ;
 multidimarray : '{' (
                         ((multidimarray ',')* multidimarray) 
@@ -99,28 +108,38 @@ multidimarray : '{' (
 
 
 block : '{' stmt* '}' SEMI? ;
-blank_id: '_';
+// blank_id: '_';
 
-stmt : decl | assignstmt | ifstmt | forstmt | breakstmt | continuestmt | returnstmt | callstmt ;
-assignstmt : lval (ASS_OP | ADD_ASS_OP | SUB_ASS_OP | MUL_ASS_OP | DIV_ASS_OP | MOD_ASS_OP) expr SEMI? ;
+stmt : block | decl | assignStmt | ifStmt | forStmt | breakStmt | continueStmt | returnStmt | methCall | funcCall;
+assignStmt : lval (ASS_OP | ADD_ASS_OP | SUB_ASS_OP | MUL_ASS_OP | DIV_ASS_OP | MOD_ASS_OP) expr SEMI? ;
 lval : ID 
      | arrayCell 
      | fieldAccess
 ;
-ifstmt : 'if'  expr block ('else' (ifstmt|block))? ;
-forstmt : 'for' (
-                    (assignstmt ';' expr ';' assignstmt) 
-                    | expr 
-                    | ((ID|blank_id) ',' (ID|blank_id) ':=' 'range' ID)
-                ) 
-            block ;
-breakstmt : 'break' SEMI? ;
-continuestmt : 'continue' SEMI? ;
-returnstmt : 'return' expr? SEMI? ;
+ifStmt : 'if' '(' expr ')' then ('else' stmt)? ;
+then: stmt;
+
+forStmt : 'for' (forBasic|forStep|forEach) SEMI?;
+forBasic: expr block;
+forStep: forStepInitialization ';' expr ';' assignStmt block;
+forStepInitialization: assignStmt|vardecl;
+forEach: ID ',' ID ':=' 'range' expr block;
+
+breakStmt : 'break' SEMI? ;
+continueStmt : 'continue' SEMI? ;
+returnStmt : 'return' expr? SEMI? ;
 // objreturn :  ID '{' (ID ':' expr ',')* ID ':' expr '}' ;
 // arrayreturn: ('[' INTLIT ']')+ multidimarray? ;
-callstmt : ID ('.' ID)? '(' arglist? ')' (SEMI|NEWLINE)? ;
-fieldAccess: ID arrayAccess? ACCESS_OP ID ;
+
+funcCall: ID '(' arglist? ')' SEMI?;
+
+fieldAccess: fieldAccessRecv ACCESS_OP ID SEMI?;
+fieldAccessRecv: '(' expr ')'
+                 | funcCall
+                 | arrayCell
+                 | ID
+                 | '(' methCall ')';
+
 
 term: SUB_OP? INTLIT
       | SUB_OP? FLOATLIT
@@ -128,6 +147,13 @@ term: SUB_OP? INTLIT
       | STRINGLIT
       | NIL 
       | ID;
+methCall : methCallRecv ACCESS_OP ID '(' arglist? ')' SEMI? ;
+
+methCallRecv : '(' expr ')'
+        | funcCall
+        | arrayCell
+        | ID
+        | fieldAccess;
 
 expr : expr (MUL_OP|DIV_OP|MOD_OP) expr
      | expr (ADD_OP|SUB_OP) expr
@@ -135,13 +161,13 @@ expr : expr (MUL_OP|DIV_OP|MOD_OP) expr
      | expr (AND_OP|OR_OP) expr
      | NOT_OP expr
      | '(' expr ')'
-     | ID '(' arglist? ')'
-     | arrayCell
-     | ID arrayAccess? ACCESS_OP ID ('(' arglist? ')')?
      | term
-     | fieldAccess
      | arrayLiteral
-     | structLiteral ;
+     | structLiteral 
+     | methCall 
+     | methCallRecv 
+     | fieldAccessRecv
+     | arrayCellArr;
 
 arglist : expr (',' expr)* ;
 

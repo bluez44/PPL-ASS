@@ -48,7 +48,7 @@ options{
 
 
 // ? ----------------------------------- PARSER RULE -----------------------------------
-program : stmt+ EOF ;
+program : decl+ EOF ;
 
 decl : vardecl | constdecl | typedef | funcdecl ;
 

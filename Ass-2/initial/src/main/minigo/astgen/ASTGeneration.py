@@ -30,6 +30,9 @@ class ASTGeneration(MiniGoVisitor):
         
         return FuncDecl(name, params, retType, body)
     
+    # def visitFuncname(self, ctx: MiniGoParser.FuncnameContext):
+    #     return Id(ctx.ID().getText())
+    
     def visitDatatype(self, ctx: MiniGoParser.DatatypeContext):
         if ctx.intType():
             return self.visit(ctx.intType())
@@ -40,54 +43,56 @@ class ASTGeneration(MiniGoVisitor):
         elif ctx.stringType():
             return self.visit(ctx.stringType())
         elif ctx.arrayType():
-            # return ArrayType(self.visit(ctx.arrayType().multidimarray()))
             return self.visit(ctx.arrayType())
-        # elif ctx.ID():
-        #     return StructType(ctx.ID().getText())
+        elif ctx.ID():
+            return Id(ctx.ID().getText())
         else:
             return VoidType()
-        
-    # def visitVardecl(self,ctx:MiniGoParser.VardeclContext):
-    #     return VarDecl(ctx.ID().getText(),IntType(),None)
-    
     
     def visitVardecl(self, ctx: MiniGoParser.VardeclContext):
+        # print('vardecl test -----------------------------------------')
         if ctx.vardecl_nor():
-            var_nor = self.visit(ctx.vardecl_nor())
-            return var_nor
-        elif ctx.vardecl_array():
-            var_array = self.visit(ctx.vardecl_array())
-            return var_array
-        else:
-            var_obj = self.visit(ctx.vardecl_obj())
-            print('var_obj', var_obj)
-        
-        return VarDecl(ctx.ID().getText(),IntType(),None)
+            return self.visit(ctx.vardecl_nor())
+        elif ctx.vardecl_init():
+            return self.visit(ctx.vardecl_init())
     
     def visitVardecl_nor(self, ctx: MiniGoParser.Vardecl_norContext):
         varName = ctx.ID().getText()
-        varType = self.visit(ctx.datatype()) if ctx.datatype() else None
+        varType = self.visit(ctx.datatype())
         varInit = self.visit(ctx.expr()) if ctx.expr() else None
         return VarDecl(varName, varType, varInit)
     
-    def visitVardecl_array(self, ctx: MiniGoParser.Vardecl_arrayContext):
+    def visitVardecl_init(self, ctx:MiniGoParser.Vardecl_initContext):
         varName = ctx.ID().getText()
-        varType = self.visit(ctx.arraytype()) if ctx.arraytype() else None
-        varInit = self.visit(ctx.arraylit()) if ctx.arraylit() else None
-        return VarDecl(varName, varType, varInit)
-    
-    def visitVardecl_obj(self, ctx:MiniGoParser.Vardecl_objContext):
-        varName = ctx.ID().getChild(0).getText()
-        varType = Id(ctx.ID().getChild(1).getText())
-        varInit = self.visit(ctx.structlit()) if ctx.structlit() else None
+        varInit = self.visit(ctx.expr())
         
-        return VarDecl(varName, varType, varInit)
+        # print('varInit', varInit)
+        
+        return VarDecl(varName, None, varInit)
     
-    def visitStructType(self, ctx:MiniGoParser.StructTypeContext):
-        return StructType(ctx.ID().getText(), [], [])
+    # def visitVardecl_array(self, ctx: MiniGoParser.Vardecl_arrayContext):
+    #     varName = ctx.ID().getText()
+    #     varType = self.visit(ctx.arraytype()) if ctx.arraytype() else None
+    #     varInit = self.visit(ctx.arraylit()) if ctx.arraylit() else None
+    #     return VarDecl(varName, varType, varInit)
+    
+    # def visitVardecl_obj(self, ctx:MiniGoParser.Vardecl_objContext):
+    #     varName = ctx.ID().getChild(0).getText()
+    #     varType = Id(ctx.ID().getChild(1).getText()) if ctx.ID().getChild(1) else None
+    #     varInit = self.visit(ctx.structlit()) if ctx.structlit() else None
+        
+    #     return VarDecl(varName, varType, varInit)
     
     def visitStructLiteral(self, ctx:MiniGoParser.StructLiteralContext):
-        return
+        name = ctx.ID().getText()
+        elements = [self.visit(param) for param in ctx.funcVar()]
+        # print('elements',elements)
+        return StructLiteral(name, elements)
+    
+    def visitFuncVar(self, ctx:MiniGoParser.FuncVarContext):
+        name = ctx.ID().getText()
+        value = self.visit(ctx.expr()) if ctx.expr() else self.visit(ctx.arrayVar())
+        return (name, value)
     
     def visitArrayType(self, ctx:MiniGoParser.ArrayTypeContext):
         eleType = self.visit(ctx.datatype())
@@ -111,7 +116,6 @@ class ASTGeneration(MiniGoVisitor):
             return
         
     def visitMultidimarray(self, ctx:MiniGoParser.MultidimarrayContext):
-        myList = []
         if ctx.multidimarray():
             myList = [self.visit(multi) for multi in ctx.multidimarray()]
         elif ctx.expr():
@@ -125,10 +129,13 @@ class ASTGeneration(MiniGoVisitor):
         retType = self.visit(ctx.datatype()) if ctx.datatype() else VoidType()
         body = Block([self.visit(stmt).getText() for stmt in ctx.block().stmt()])
         func = FuncDecl(name, params, retType, body)
-        receiver = ctx.reciver().getChild(0).getText()
-        recType = ctx.reciver().getChild(1).getText()
+        receiver = ctx.reciver().getText()
+        recType = self.visit(ctx.recType())
         
         return MethodDecl(receiver, recType, func)
+    
+    def visitRecType(self, ctx:MiniGoParser.RecTypeContext):
+        return Id(ctx.ID().getText())
     
     def visitExpr(self, ctx: MiniGoParser.ExprContext):
         if ctx.term():
@@ -162,21 +169,35 @@ class ASTGeneration(MiniGoVisitor):
         elif ctx.NOT_OP():
             return UnaryOp(ctx.NOT_OP().getText(), self.visit(ctx.expr()))
         elif ctx.arrayLiteral():
-            # print(ctx.arraylit().getText())
             return self.visit(ctx.arrayLiteral())
+        elif ctx.structLiteral():
+            return self.visit(ctx.structLiteral())
+        elif ctx.expr():
+            return self.visit(ctx.expr())
+        elif ctx.methCall():
+            return self.visit(ctx.methCall())
+        elif ctx.methCallRecv():
+            return self.visit(ctx.methCallRecv())
+        elif ctx.fieldAccessRecv():
+            return self.visit(ctx.fieldAccessRecv())
+        elif ctx.arrayCellArr():
+            return self.visit(ctx.arrayCellArr())
         return None
     
     def visitTerm(self, ctx: MiniGoParser.TermContext):
         if ctx.INTLIT():
-            return UnaryOp(ctx.SUB_OP().getText(), IntLiteral(int(ctx.INTLIT().getText()))) if ctx.SUB_OP() else IntLiteral(int(ctx.INTLIT().getText()))
+            return UnaryOp(ctx.SUB_OP().getText(), IntLiteral(ctx.INTLIT().getText())) if ctx.SUB_OP() else IntLiteral(ctx.INTLIT().getText())
         elif ctx.FLOATLIT():
-            return UnaryOp(ctx.SUB_OP().getText(), FloatLiteral(float(ctx.FLOATLIT().getText()))) if ctx.SUB_OP() else  FloatLiteral(float(ctx.FLOATLIT().getText()))
+            return UnaryOp(ctx.SUB_OP().getText(), FloatLiteral(ctx.FLOATLIT().getText())) if ctx.SUB_OP() else  FloatLiteral(ctx.FLOATLIT().getText())
         elif ctx.BOOLLIT():
             return BooleanLiteral(bool(ctx.BOOLLIT().getText()))
         elif ctx.STRINGLIT():
+            # print('strlit', ctx.STRINGLIT().getText())
             return StringLiteral(ctx.STRINGLIT().getText())
         elif ctx.NIL():
             return NilLiteral()
+        elif ctx.ID():
+            return Id(ctx.ID().getText())
         else:
             return
     
@@ -202,8 +223,18 @@ class ASTGeneration(MiniGoVisitor):
     def visitVoidType(self, ctx:MiniGoParser.DatatypeContext):
         return VoidType()
 
-    def visitStructType(self, ctx:MiniGoParser.DatatypeContext):
-        return
+    def visitStructType(self, ctx:MiniGoParser.StructTypeContext):
+        name = ctx.ID().getText()
+        elements = [self.visit(e) for e in ctx.element()] if ctx.element() else []
+        methods = [self.visit(m) for m in ctx.method()] if ctx.method() else []
+        # print(name,elements,methods)
+        return StructType(name,elements,methods)
+    
+    def visitElement(self, ctx:MiniGoParser.ElementContext):
+        return (ctx.ID().getText(),self.visit(ctx.datatype()))
+    
+    def visitMethod(self, ctx:MiniGoParser.MethodContext):
+        return self.visit(ctx.methoddecl())
 
     def visitInterfaceType(self, ctx:MiniGoParser.InterfaceTypeContext):
         name = ctx.ID().getText()
@@ -230,24 +261,29 @@ class ASTGeneration(MiniGoVisitor):
         return Block(stmtList)
     
     def visitStmt(self, ctx:MiniGoParser.StmtContext):
-        if ctx.assignstmt():
-            return self.visit(ctx.assignstmt())
-        elif ctx.ifstmt():
-            return self.visit(ctx.ifstmt())
-        elif ctx.forstmt():
-            return self.visit(ctx.forstmt())
+        if ctx.block():
+            return self.visit(ctx.block())
+        elif ctx.decl():
+            return self.visit(ctx.decl())
+        elif ctx.assignStmt():
+            return self.visit(ctx.assignStmt())
+        elif ctx.ifStmt():
+            return self.visit(ctx.ifStmt())
+        elif ctx.forStmt():
+            return self.visit(ctx.forStmt())
         elif ctx.continueStmt():
             return self.visit(ctx.continueStmt())
         elif ctx.breakStmt():
             return self.visit(ctx.breakStmt())
         elif ctx.returnStmt():
             return self.visit(ctx.returnStmt())
-        elif ctx.expr():
-            return self.visit(ctx.expr())
-        
+        elif ctx.funcCall():
+            return self.visit(ctx.funcCall())
+        elif ctx.methCall():
+            return self.visit(ctx.methCall())
         return
 
-    def visitAssignstmt(self, ctx:MiniGoParser.AssignstmtContext):
+    def visitAssignStmt(self, ctx:MiniGoParser.AssignStmtContext):
         lval = self.visit(ctx.lval())
         
         if ctx.ADD_ASS_OP():
@@ -262,9 +298,9 @@ class ASTGeneration(MiniGoVisitor):
             rExpr = BinaryOp(ctx.MOD_ASS_OP().getText(),self.visit(ctx.lval()),self.visit(ctx.expr()))
         elif ctx.ASS_OP():
             rExpr = self.visit(ctx.expr())
-        print('lval',lval)
-        print('rExpr',rExpr)
-        return
+        # print('lval',lval)
+        # print('rExpr',rExpr)
+        return Assign(lval,rExpr)
     
     def visitLval(self, ctx:MiniGoParser.LvalContext):
         if ctx.ID():
@@ -276,68 +312,142 @@ class ASTGeneration(MiniGoVisitor):
         return
 
     def visitArrayCell(self, ctx:MiniGoParser.ArrayCellContext):
-        arr = ctx.ID().getText()
+        arr = self.visit(ctx.arrayCellArr())
         idx = self.visit(ctx.arrayAccess())
         return ArrayCell(arr,idx)
+    
+    def visitArrayCellArr(self, ctx:MiniGoParser.ArrayCellArrContext):
+        if ctx.expr():
+            return self.visit(ctx.expr())
+        elif ctx.ID():
+            return Id(ctx.ID().getText())
+        elif ctx.funcCall():
+            return self.visit(ctx.funcCall())
+        elif ctx.fieldAccess():
+            return self.visit(ctx.fieldAcess())
+        return 
     
     def visitArrayAccess(self, ctx:MiniGoParser.ArrayAccessContext):
         # print('ctx.INTLIT()',ctx.INTLIT()[0])
         return [IntLiteral(idx) for idx in ctx.INTLIT()]
     
     def visitFieldAccess(self, ctx:MiniGoParser.FieldAccessContext):
-        receiver = ArrayCell(ctx.ID()[0].getText(),self.visit(ctx.arrayAccess())) if ctx.arrayAccess() else ctx.ID()[0].getText()
-        field = ctx.ID()[1].getText()
+        receiver = self.visit(ctx.fieldAccessRecv())
+        field = ctx.ID().getText()
         return FieldAccess(receiver,field)
-
-    def visitIf(self, ctx:MiniGoParser.StmtContext):
+    
+    def visitFieldAccessRecv(self, ctx:MiniGoParser.FieldAccessRecvContext):
+        if ctx.expr():
+            return self.visit(ctx.expr())
+        elif ctx.ID():
+            return Id(ctx.ID().getText())
+        elif ctx.funcCall():
+            return self.visit(ctx.funcCall())
+        elif ctx.arrayCell():
+            return self.visit(ctx.arrayCell())
+        elif ctx.methCall():
+            return self.visit(ctx.methCall())
         return
 
-    def visitForBasic(self, ctx:MiniGoParser.StmtContext):
+    def visitIfStmt(self, ctx:MiniGoParser.IfStmtContext):
+        expr = self.visit(ctx.expr())
+        then = self.visit(ctx.then())
+        stmt = self.visit(ctx.stmt()) if ctx.stmt() else None
+        
+        # print('expr',expr)
+        # print('------------------------------------------')
+        # print('then',then)
+        # print('------------------------------------------')
+        # print('stmt',stmt)
+        # print('------------------------------------------')
+        
+        return If(expr,then,stmt)
+    
+    def visitThen(self, ctx:MiniGoParser.ThenContext):
+        return self.visit(ctx.stmt())
+
+    def visitForStmt(self, ctx:MiniGoParser.ForStmtContext):
+        if ctx.forBasic():
+            return self.visit(ctx.forBasic())
+        elif ctx.forStep():
+            return self.visit(ctx.forStep())
+        elif ctx.forEach():
+            return self.visit(ctx.forEach())
         return
 
-    def visitForStep(self, ctx:MiniGoParser.StmtContext):
-        return
+    def visitForBasic(self, ctx:MiniGoParser.ForBasicContext):
+        cond = self.visit(ctx.expr())
+        loop = self.visit(ctx.block())
+        # print('cond',cond)
+        # print('loop',loop)
+        return ForBasic(cond,loop)
 
-    def visitForEach(self, ctx:MiniGoParser.StmtContext):
-        return
+    def visitForStep(self, ctx:MiniGoParser.ForStepContext):
+        init = self.visit(ctx.forStepInitialization())
+        cond = self.visit(ctx.expr())
+        upda = self.visit(ctx.assignStmt())
+        loop = self.visit(ctx.block())
+        # print('init',init)
+        # print('cond',cond)
+        # print('upda',upda)
+        # print('loop',loop)
+        return ForStep(init,cond,upda,loop)
 
-    def visitContinue(self, ctx:MiniGoParser.StmtContext):
-        return
+    def visitForStepInitialization(self, ctx:MiniGoParser.ForStepInitializationContext):
+        return self.visit(ctx.assignStmt()) if ctx.assignStmt() else self.visit(ctx.vardecl())
 
-    def visitBreak(self, ctx:MiniGoParser.StmtContext):
-        return
+    def visitForEach(self, ctx:MiniGoParser.ForEachContext):
+        idx = Id(ctx.ID()[0].getText())
+        value = Id(ctx.ID()[1].getText())
+        arr = self.visit(ctx.expr())
+        loop = self.visit(ctx.block())
+        
+        # print('idx', idx)
+        # print('value', value)
+        # print('arr', arr)
+        # print('loop', loop)
+        
+        return ForEach(idx,value,arr,loop)
 
-    def visitReturn(self, ctx:MiniGoParser.StmtContext):
-        return
+    def visitContinueStmt(self, ctx:MiniGoParser.ContinueStmtContext):
+        return Continue()
 
-    def visitId(self, ctx:MiniGoParser.DimenstypeContext):
-        return ID(ctx.ID().getText())
+    def visitBreakStmt(self, ctx:MiniGoParser.BreakStmtContext):
+        return Break()
 
-    # def visitArrayCell(self, ctx:MiniGoParser.)
+    def visitReturnStmt(self, ctx:MiniGoParser.ReturnStmtContext):
+        expr = self.visit(ctx.expr()) if ctx.expr() else None
+        return Return(expr)
 
-    # def visitFieldAccess(self, ctx:MiniGoParser.)
+    def visitFuncCall(self, ctx:MiniGoParser.FuncCallContext):
+        funName = ctx.ID().getText()
+        args = self.visit(ctx.arglist())
+        
+        # print('funName',funName)
+        # print('args',args)
+        return FuncCall(funName,args)
+    
+    def visitMethCall(self, ctx:MiniGoParser.MethCallContext):
+        receiver = self.visit(ctx.methCallRecv())
+        metName = ctx.ID().getText()
+        args = self.visit(ctx.arglist())
+        
+        # print('receiver',receiver)
+        # print('metName',metName)
+        # print('args',args)
+        return MethCall(receiver, metName, args)
+    
+    def visitMethCallRecv(self, ctx:MiniGoParser.MethCallRecvContext):
+        if ctx.expr():
+            return self.visit(ctx.expr());
+        elif ctx.funcCall():
+            return self.visit(ctx.funcCall())
+        elif ctx.arrayCell():
+            return self.visit(ctx.arrayCell())
+        elif ctx.ID():
+            return Id(ctx.ID().getText())
+        elif ctx.fieldAccess():
+            return self.visit(ctx.fieldAccess())
 
-    # def visitBinaryOp(self, ctx:MiniGoParser.)
-
-    # def visitUnaryOp(self, ctx:MiniGoParser.)
-
-    # def visitFuncCall(self, ctx:MiniGoParser.)
-
-    # def visitMethCall(self, ctx:MiniGoParser.)
-
-    def visitIntLiteral(self, ctx:MiniGoParser.DimenstypeContext):
-        print('Vist IntLiteral')
-        return IntLiteral(ctx.INTLIT().getText())
-
-    # def visitFloatLiteral(self, ctx:MiniGoParser.)
-
-    # def visitBooleanLiteral(self, ctx:MiniGoParser.)
-
-    # def visitStringLiteral(self, ctx:MiniGoParser.)
-
-    # def visitArrayLiteral(self, ctx:MiniGoParser.)
-
-    # def visitStructLiteral(self, ctx:MiniGoParser.)
-
-    # def visitNilLiteral(self, ctx:MiniGoParser.)
-
+    def visitArglist(self, ctx:MiniGoParser.ArglistContext):
+        return [self.visit(expr) for expr in ctx.expr()]

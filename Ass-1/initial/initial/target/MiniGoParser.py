@@ -70,7 +70,7 @@ def serializedATN():
         buf.write("\u0132\3\2\2\2(\u0134\3\2\2\2*\u013f\3\2\2\2,\u0141\3")
         buf.write("\2\2\2.\u0152\3\2\2\2\60\u016a\3\2\2\2\62\u016e\3\2\2")
         buf.write("\2\64\u0172\3\2\2\2\66\u0179\3\2\2\28\u01b2\3\2\2\2:\u01c5")
-        buf.write("\3\2\2\2<>\5&\24\2=<\3\2\2\2>?\3\2\2\2?=\3\2\2\2?@\3\2")
+        buf.write("\3\2\2\2<>\5\4\3\2=<\3\2\2\2>?\3\2\2\2?=\3\2\2\2?@\3\2")
         buf.write("\2\2@A\3\2\2\2AB\7\2\2\3B\3\3\2\2\2CH\5\6\4\2DH\5\b\5")
         buf.write("\2EH\5\n\6\2FH\5\26\f\2GC\3\2\2\2GD\3\2\2\2GE\3\2\2\2")
         buf.write("GF\3\2\2\2H\5\3\2\2\2IN\7\3\2\2JK\7\64\2\2KM\7\4\2\2L")
@@ -406,11 +406,11 @@ class MiniGoParser ( Parser ):
         def EOF(self):
             return self.getToken(MiniGoParser.EOF, 0)
 
-        def stmt(self, i:int=None):
+        def decl(self, i:int=None):
             if i is None:
-                return self.getTypedRuleContexts(MiniGoParser.StmtContext)
+                return self.getTypedRuleContexts(MiniGoParser.DeclContext)
             else:
-                return self.getTypedRuleContext(MiniGoParser.StmtContext,i)
+                return self.getTypedRuleContext(MiniGoParser.DeclContext,i)
 
 
         def getRuleIndex(self):
@@ -437,11 +437,11 @@ class MiniGoParser ( Parser ):
             _la = self._input.LA(1)
             while True:
                 self.state = 58
-                self.stmt()
+                self.decl()
                 self.state = 61 
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                if not ((((_la) & ~0x3f) == 0 and ((1 << _la) & ((1 << MiniGoParser.T__0) | (1 << MiniGoParser.T__3) | (1 << MiniGoParser.T__4) | (1 << MiniGoParser.T__8) | (1 << MiniGoParser.T__10) | (1 << MiniGoParser.T__14) | (1 << MiniGoParser.T__24) | (1 << MiniGoParser.T__26) | (1 << MiniGoParser.T__32) | (1 << MiniGoParser.T__41) | (1 << MiniGoParser.RETURN) | (1 << MiniGoParser.BREAK) | (1 << MiniGoParser.CONTINUE) | (1 << MiniGoParser.NIL) | (1 << MiniGoParser.BOOLLIT) | (1 << MiniGoParser.KEYWORD) | (1 << MiniGoParser.ID) | (1 << MiniGoParser.INTLIT) | (1 << MiniGoParser.FLOATLIT) | (1 << MiniGoParser.STRINGLIT))) != 0)):
+                if not ((((_la) & ~0x3f) == 0 and ((1 << _la) & ((1 << MiniGoParser.T__0) | (1 << MiniGoParser.T__3) | (1 << MiniGoParser.T__4) | (1 << MiniGoParser.T__10))) != 0)):
                     break
 
             self.state = 63
