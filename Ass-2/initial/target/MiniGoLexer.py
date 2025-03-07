@@ -313,7 +313,7 @@ class MiniGoLexer(Lexer):
     RETURN = 21
     BREAK = 22
     CONTINUE = 23
-    NIL = 24
+    NILIT = 24
     BOOLEAN = 25
     BOOLLIT = 26
     KEYWORD = 27
@@ -369,7 +369,7 @@ class MiniGoLexer(Lexer):
             "'%='", "'='", "'.'", "'{'", "'}'", "';'", "'\n'" ]
 
     symbolicNames = [ "<INVALID>",
-            "RETURN", "BREAK", "CONTINUE", "NIL", "BOOLEAN", "BOOLLIT", 
+            "RETURN", "BREAK", "CONTINUE", "NILIT", "BOOLEAN", "BOOLLIT", 
             "KEYWORD", "ID", "ADD_OP", "SUB_OP", "MUL_OP", "DIV_OP", "MOD_OP", 
             "EQ_OP", "NEQ_OP", "LT_OP", "LTEQ_OP", "GT_OP", "GTEQ_OP", "AND_OP", 
             "OR_OP", "NOT_OP", "ASS_OP", "ADD_ASS_OP", "SUB_ASS_OP", "MUL_ASS_OP", 
@@ -381,7 +381,7 @@ class MiniGoLexer(Lexer):
     ruleNames = [ "T__0", "T__1", "T__2", "T__3", "T__4", "T__5", "T__6", 
                   "T__7", "T__8", "T__9", "T__10", "T__11", "T__12", "T__13", 
                   "T__14", "T__15", "T__16", "T__17", "T__18", "T__19", 
-                  "RETURN", "BREAK", "CONTINUE", "NIL", "BOOLEAN", "BOOLLIT", 
+                  "RETURN", "BREAK", "CONTINUE", "NILIT", "BOOLEAN", "BOOLLIT", 
                   "KEYWORD", "ID", "ADD_OP", "SUB_OP", "MUL_OP", "DIV_OP", 
                   "MOD_OP", "EQ_OP", "NEQ_OP", "LT_OP", "LTEQ_OP", "GT_OP", 
                   "GTEQ_OP", "AND_OP", "OR_OP", "NOT_OP", "ASS_OP", "ADD_ASS_OP", 
@@ -407,7 +407,7 @@ class MiniGoLexer(Lexer):
 
         if hasattr(self, 'lastTokenType'): 
             if self.type == self.NEWLINE:
-                if (self.lastTokenType in {self.ID, self.INTLIT, self.FLOATLIT, self.STRINGLIT,  self.RBRACE, self.BOOLLIT, self.NIL, self.BREAK, self.CONTINUE, self.RETURN}) or (self.lastTokenText in {'string', 'int', 'float', 'boolean'}) :
+                if (self.lastTokenType in {self.ID, self.INTLIT, self.FLOATLIT, self.STRINGLIT,  self.RBRACE, self.BOOLLIT, self.NILIT, self.BREAK, self.CONTINUE, self.RETURN}) or (self.lastTokenText in {'string', 'int', 'float', 'boolean'}) :
                     self.type = self.SEMI
                     self.text = ';'
                 else:            

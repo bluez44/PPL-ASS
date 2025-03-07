@@ -13,7 +13,7 @@ def emit(self):
 
     if hasattr(self, 'lastTokenType'): 
         if self.type == self.NEWLINE:
-            if (self.lastTokenType in {self.ID, self.INTLIT, self.FLOATLIT, self.STRINGLIT,  self.RBRACE, self.BOOLLIT, self.NIL, self.BREAK, self.CONTINUE, self.RETURN}) or (self.lastTokenText in {'string', 'int', 'float', 'boolean'}) :
+            if (self.lastTokenType in {self.ID, self.INTLIT, self.FLOATLIT, self.STRINGLIT,  self.RBRACE, self.BOOLLIT, self.NILIT, self.BREAK, self.CONTINUE, self.RETURN}) or (self.lastTokenText in {'string', 'int', 'float', 'boolean'}) :
                 self.type = self.SEMI
                 self.text = ';'
             else:            
@@ -65,7 +65,7 @@ constdecl : 'const' ID datatype? '=' expr SEMI? ;
 funcVar: ID ':' expr  ;
 arrayVar: '{' expr (',' expr)* '}' ;
 
-structLiteral: ID '{' ( ((funcVar ',')* funcVar) | ) '}'  ;
+structLiteral: ID '{' ( ((funcVar ',')* funcVar) | ) '}' SEMI? ;
 structType : 'type' ID 'struct' '{' element* method* '}' SEMI? ;
 element: ID datatype SEMI?;
 method: methoddecl SEMI?;
@@ -93,13 +93,7 @@ voidType: 'void';
 dimenstype: INTLIT|ID;
 arrayType: ('[' dimenstype ']')+ datatype;
 
-arrayAccess: ('[' INTLIT ']')+;
-arrayCell: arrayCellArr arrayAccess;
-arrayCellArr: '(' expr ')'
-            | ID
-            | funcCall
-            | '(' fieldAccess ')'
-            | '(' methCall ')';
+
 arrayLiteral : ('[' dimenstype ']')+ datatype multidimarray ;
 multidimarray : '{' (
                         ((multidimarray ',')* multidimarray) 
@@ -110,7 +104,15 @@ multidimarray : '{' (
 block : '{' stmt* '}' SEMI? ;
 // blank_id: '_';
 
-stmt : block | decl | assignStmt | ifStmt | forStmt | breakStmt | continueStmt | returnStmt | methCall | funcCall;
+stmt : block 
+     | decl 
+     | assignStmt 
+     | ifStmt 
+     | forStmt 
+     | breakStmt 
+     | continueStmt 
+     | returnStmt 
+     | methCall | funcCall;
 assignStmt : lval (ASS_OP | ADD_ASS_OP | SUB_ASS_OP | MUL_ASS_OP | DIV_ASS_OP | MOD_ASS_OP) expr SEMI? ;
 lval : ID 
      | arrayCell 
@@ -130,45 +132,107 @@ continueStmt : 'continue' SEMI? ;
 returnStmt : 'return' expr? SEMI? ;
 // objreturn :  ID '{' (ID ':' expr ',')* ID ':' expr '}' ;
 // arrayreturn: ('[' INTLIT ']')+ multidimarray? ;
+arrayAccess: ('[' (INTLIT|expr) ']')+;
+arrayCell: arrayCellArr arrayAccess;
+arrayCellArr: '(' expr ')'
+            | ID
+            | funcCall
+            | '(' fieldAccess ')'
+            | '(' methCall ')';
 
-funcCall: ID '(' arglist? ')' SEMI?;
 
-fieldAccess: fieldAccessRecv ACCESS_OP ID SEMI?;
+funcCall: ID left_paren (arglist | ) right_paren SEMI?;
+
+fieldAccess: fieldAccessRecv ACCESS_OP (ID|arrayCell) SEMI?;
 fieldAccessRecv: '(' expr ')'
                  | funcCall
                  | arrayCell
                  | ID
-                 | '(' methCall ')';
+                 | methCall;
 
 
-term: SUB_OP? INTLIT
+literal: SUB_OP? INTLIT
       | SUB_OP? FLOATLIT
       | BOOLLIT
       | STRINGLIT
-      | NIL 
+      | NILIT 
       | ID;
-methCall : methCallRecv ACCESS_OP ID '(' arglist? ')' SEMI? ;
+
+methCall : exprPostfix ACCESS_OP ID left_paren (arglist | ) right_paren SEMI? ;
 
 methCallRecv : '(' expr ')'
         | funcCall
         | arrayCell
-        | ID
-        | fieldAccess;
+        | ID;
+        // | fieldAccess;
 
-expr : expr (MUL_OP|DIV_OP|MOD_OP) expr
-     | expr (ADD_OP|SUB_OP) expr
-     | expr (EQ_OP|NEQ_OP|LT_OP|LTEQ_OP|GT_OP|GTEQ_OP) expr
-     | expr (AND_OP|OR_OP) expr
-     | NOT_OP expr
-     | '(' expr ')'
-     | term
-     | arrayLiteral
-     | structLiteral 
-     | methCall 
-     | methCallRecv 
-     | fieldAccessRecv
-     | arrayCellArr;
+compare_op:EQ_OP|NEQ_OP|LT_OP|LTEQ_OP|GT_OP|GTEQ_OP;
 
+expr: exprOr;
+
+exprOr: exprOr OR_OP exprAnd | exprAnd; // left associative
+
+exprAnd: exprAnd AND_OP exprCmp | exprCmp; // left associative
+
+exprCmp: exprCmp compare_op exprAdd | exprAdd; // left associative
+
+exprAdd: exprAdd (SUB_OP | ADD_OP) exprMul | exprMul; // left associative
+
+exprMul: exprMul (MUL_OP | DIV_OP | MOD_OP) exprUnary | exprUnary; // left associative
+
+exprUnary: (NOT_OP | SUB_OP) exprUnary | exprPostfix; // right associative
+
+exprPostfix: 
+    exprPostfix '[' expr ']' // Array access
+    | exprPostfix ACCESS_OP ID // Field access
+    | exprPostfix ACCESS_OP ID left_paren (arglist | ) right_paren // Method call
+    | exprPostfixTail; // left associative
+    
+exprPostfixTail: literal
+                    |  structLiteral
+                    |  arrayLiteral
+                    | ID
+                    | left_paren expr right_paren
+                    | ID left_paren (arglist | ) right_paren; // Func call
+
+left_paren: '(';
+right_paren: ')';
+
+// expr : parenthesesExpr
+//      | (fieldAccess | arrayCell)
+//      | (nExpr | subIntLit | subFloatLit)
+//      | expr (MUL_OP|DIV_OP|MOD_OP) expr
+//      | expr (ADD_OP|SUB_OP) expr
+//      | expr (EQ_OP|NEQ_OP|LT_OP|LTEQ_OP|GT_OP|GTEQ_OP) expr
+//      | expr AND_OP expr
+//      | expr OR_OP expr
+//      | term
+//      | arrayLiteral
+//      | structLiteral 
+//      | methCall
+//      | funcCall
+//      | arrayCellArr;
+
+// expr : 
+//       expr OR_OP expr
+//      | expr AND_OP expr
+//      | expr (EQ_OP|NEQ_OP|LT_OP|LTEQ_OP|GT_OP|GTEQ_OP) expr
+//      | expr (ADD_OP|SUB_OP) expr
+//      | expr (MUL_OP|DIV_OP|MOD_OP) expr
+//      | (nExpr | subIntLit | subFloatLit)
+//      | (fieldAccess | arrayCell)
+//      | parenthesesExpr
+//      | literal
+//      | arrayLiteral
+//      | structLiteral 
+//      | methCall
+//      | funcCall
+//      | arrayCellArr;
+
+// nExpr: NOT_OP expr;
+// subIntLit: SUB_OP INTLIT;
+// subFloatLit: SUB_OP FLOATLIT;
+// parenthesesExpr: '(' expr ')'; 
 arglist : expr (',' expr)* ;
 
 
@@ -176,12 +240,12 @@ arglist : expr (',' expr)* ;
 RETURN: 'return' ;
 BREAK : 'break' ;
 CONTINUE : 'continue' ;
-NIL : 'nil' ;
+NILIT : 'nil' ;
 BOOLEAN: 'boolean';
 BOOLLIT : 'true' | 'false' ;
 KEYWORD: 'if' | 'else' | 'for' | 'func' | 'type' | 'struct' 
         | 'interface' | 'string' | 'int' | 'float' |  'var' 
-        | 'const' |  'range' | RETURN | BREAK | CONTINUE | NIL | BOOLLIT | BOOLEAN;
+        | 'const' |  'range' | RETURN | BREAK | CONTINUE | NILIT | BOOLLIT | BOOLEAN;
 ID : [a-zA-Z_][a-zA-Z0-9_]* ;
 
 ADD_OP: '+';

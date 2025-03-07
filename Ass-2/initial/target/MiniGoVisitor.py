@@ -159,21 +159,6 @@ class MiniGoVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
-    # Visit a parse tree produced by MiniGoParser#arrayAccess.
-    def visitArrayAccess(self, ctx:MiniGoParser.ArrayAccessContext):
-        return self.visitChildren(ctx)
-
-
-    # Visit a parse tree produced by MiniGoParser#arrayCell.
-    def visitArrayCell(self, ctx:MiniGoParser.ArrayCellContext):
-        return self.visitChildren(ctx)
-
-
-    # Visit a parse tree produced by MiniGoParser#arrayCellArr.
-    def visitArrayCellArr(self, ctx:MiniGoParser.ArrayCellArrContext):
-        return self.visitChildren(ctx)
-
-
     # Visit a parse tree produced by MiniGoParser#arrayLiteral.
     def visitArrayLiteral(self, ctx:MiniGoParser.ArrayLiteralContext):
         return self.visitChildren(ctx)
@@ -254,6 +239,21 @@ class MiniGoVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
+    # Visit a parse tree produced by MiniGoParser#arrayAccess.
+    def visitArrayAccess(self, ctx:MiniGoParser.ArrayAccessContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by MiniGoParser#arrayCell.
+    def visitArrayCell(self, ctx:MiniGoParser.ArrayCellContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by MiniGoParser#arrayCellArr.
+    def visitArrayCellArr(self, ctx:MiniGoParser.ArrayCellArrContext):
+        return self.visitChildren(ctx)
+
+
     # Visit a parse tree produced by MiniGoParser#funcCall.
     def visitFuncCall(self, ctx:MiniGoParser.FuncCallContext):
         return self.visitChildren(ctx)
@@ -269,8 +269,8 @@ class MiniGoVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
-    # Visit a parse tree produced by MiniGoParser#term.
-    def visitTerm(self, ctx:MiniGoParser.TermContext):
+    # Visit a parse tree produced by MiniGoParser#literal.
+    def visitLiteral(self, ctx:MiniGoParser.LiteralContext):
         return self.visitChildren(ctx)
 
 
@@ -284,8 +284,63 @@ class MiniGoVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
+    # Visit a parse tree produced by MiniGoParser#compare_op.
+    def visitCompare_op(self, ctx:MiniGoParser.Compare_opContext):
+        return self.visitChildren(ctx)
+
+
     # Visit a parse tree produced by MiniGoParser#expr.
     def visitExpr(self, ctx:MiniGoParser.ExprContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by MiniGoParser#exprOr.
+    def visitExprOr(self, ctx:MiniGoParser.ExprOrContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by MiniGoParser#exprAnd.
+    def visitExprAnd(self, ctx:MiniGoParser.ExprAndContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by MiniGoParser#exprCmp.
+    def visitExprCmp(self, ctx:MiniGoParser.ExprCmpContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by MiniGoParser#exprAdd.
+    def visitExprAdd(self, ctx:MiniGoParser.ExprAddContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by MiniGoParser#exprMul.
+    def visitExprMul(self, ctx:MiniGoParser.ExprMulContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by MiniGoParser#exprUnary.
+    def visitExprUnary(self, ctx:MiniGoParser.ExprUnaryContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by MiniGoParser#exprPostfix.
+    def visitExprPostfix(self, ctx:MiniGoParser.ExprPostfixContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by MiniGoParser#exprPostfixTail.
+    def visitExprPostfixTail(self, ctx:MiniGoParser.ExprPostfixTailContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by MiniGoParser#left_paren.
+    def visitLeft_paren(self, ctx:MiniGoParser.Left_parenContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by MiniGoParser#right_paren.
+    def visitRight_paren(self, ctx:MiniGoParser.Right_parenContext):
         return self.visitChildren(ctx)
 
 
